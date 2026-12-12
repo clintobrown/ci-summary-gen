@@ -206,6 +206,7 @@ details.manage summary{cursor:pointer;font-weight:500}
       <div class="out-foot">
         <button type="button" class="primary" id="midCopy">Copy message</button>
         <button type="button" id="midCopySlack">Copy for Slack (trial)</button>
+        <button type="button" id="midClear">Clear form</button>
         <span id="midMsg" role="status" class="note"></span>
       </div>
     </aside>
@@ -645,6 +646,7 @@ details.manage summary{cursor:pointer;font-weight:500}
   $('clear').addEventListener('click',function(){
     $('hlRows').textContent='';$('invRows').textContent='';
     $('hasReview').checked=false;$('otherNotes').value='';
+    $('midRec').value='PASS';$('midNote').value='';
     document.querySelectorAll('.form .adder').forEach(function(a){ if(!a.closest('#lists')) a.remove(); });
     setDefaults();update();$('copyMsg').textContent='Form cleared.';
   });
@@ -667,6 +669,9 @@ details.manage summary{cursor:pointer;font-weight:500}
   $('tabMid').addEventListener('click',function(){showTab(true);});
   wireCopy('midCopy','midReport','midMsg');
   initSlackCopy();
+  $('midClear').addEventListener('click',function(){
+    $('midRec').value='PASS';$('midNote').value='';midUpdate();$('midMsg').textContent='Form cleared.';
+  });
   initParse();
   initNotes();
   setDefaults();
