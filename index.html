@@ -622,7 +622,9 @@ details.manage summary{cursor:pointer;font-weight:500}
     fillSelect($('ciType'),'AET');
     fillSelect($('rec'),'PASS');
     fillSelect($('perf'),'NOMINAL');
-    ['slotA','slotB','offloader'].forEach(function(id){fillSelect($(id),'');});
+    fillSelect($('slotA'),'20');
+    fillSelect($('slotB'),'21');
+    fillSelect($('offloader'),'tx-palmer-bf-03');
   }
 
   document.addEventListener('change',function(e){
