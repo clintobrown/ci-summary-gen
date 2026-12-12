@@ -72,6 +72,9 @@ details.manage summary{cursor:pointer;font-weight:500}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:4px;padding:2px 4px 2px 8px;font-size:.82rem;background:var(--paper);max-width:100%;overflow-wrap:anywhere}
 .chip button{border:0;background:none;padding:0 4px;color:var(--muted)}
 .list-name{font-size:.8rem;font-weight:600;margin:0 0 6px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--muted);font-family:var(--f-display);font-size:.95rem}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .switch{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:500;color:var(--ink);cursor:pointer}
 .switch input{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .15s}
@@ -89,7 +92,12 @@ details.manage summary{cursor:pointer;font-weight:500}
     <p class="sub">Pick from the menus. The finished write-up builds itself on the right.</p>
   </header>
 
-  <div class="grid">
+  <div class="tabs" role="tablist" aria-label="Write-up type">
+    <button type="button" role="tab" id="tabSummary" aria-selected="true" aria-controls="panelSummary">CI summary</button>
+    <button type="button" role="tab" id="tabMid" aria-selected="false" aria-controls="panelMid">Midpoint assessment</button>
+  </div>
+
+  <div class="grid" id="panelSummary" role="tabpanel" aria-labelledby="tabSummary">
     <div class="form">
       <section class="blk">
         <h2>Paste Scout annotations</h2>
@@ -167,6 +175,32 @@ details.manage summary{cursor:pointer;font-weight:500}
         <button type="button" class="primary" id="copy">Copy summary</button>
         <button type="button" id="clear">Clear form</button>
         <span id="copyMsg" role="status"></span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="grid" id="panelMid" role="tabpanel" aria-labelledby="tabMid" hidden>
+    <div class="form">
+      <section class="blk">
+        <h2>Midpoint assessment</h2>
+        <div class="fields">
+          <div class="field"><label for="midRec">Operators recommend</label>
+            <select id="midRec"><option value="PASS">PASS</option><option value="FAIL">FAIL</option><option value="UNDER REVIEW">UNDER REVIEW</option></select>
+          </div>
+        </div>
+        <div class="field" id="midNoteField" hidden><label for="midNote" id="midNoteLabel">Notes</label><textarea id="midNote" rows="4"></textarea></div>
+        <p class="note" id="midPassNote">PASS needs nothing else. The message is ready to copy.</p>
+      </section>
+    </div>
+    <aside class="out" aria-label="Midpoint message">
+      <div class="out-head">
+        <h2>Midpoint message</h2>
+        <span class="pill good" id="midPill">PASS</span>
+      </div>
+      <pre id="midReport" tabindex="0" style="min-height:140px"></pre>
+      <div class="out-foot">
+        <button type="button" class="primary" id="midCopy">Copy message</button>
+        <span id="midMsg" role="status" class="note"></span>
       </div>
     </aside>
   </div>
@@ -460,6 +494,45 @@ details.manage summary{cursor:pointer;font-weight:500}
     pill.textContent=r||'NOT SET';
     pill.className='pill '+(r==='PASS'?'good':r==='FAIL'?'bad':'warn');
     $('recWarn').hidden=!(inv.length&&r==='PASS');
+    midUpdate();
+  }
+
+  var MID_TAGS='@release-manager @ci-vre-oncall @dev-test-ops @dev_dispatch';
+  function midUpdate(){
+    var r=$('midRec').value, note=$('midNote').value.trim(), text;
+    if(r==='PASS'){
+      text='MIDPOINT ASSESSMENT: PASS\nThe Operators on this CI recommend a PASS at the CI midpoint.\nThe performance of this CI is NOMINAL.  We are continuing the CI run in AUTO.\n@release-manager';
+    }else if(r==='FAIL'){
+      text='MIDPOINT ASSESSMENT: FAIL\nThe Operators on this CI recommend a FAIL at the CI midpoint.\nSignificant behavior regressions have been observed on this CI run, and we are returning to base in manual to offload.\n'+(note||'[Note regressions or FAIL reason here]')+'\n'+MID_TAGS;
+    }else{
+      text='MIDPOINT ASSESSMENT: Under Review\nThe Operators on this CI recommend that this CI remains UNDER REVIEW at the CI midpoint.\nWe are returning to base in AUTO (where possible) to offload.\n'+(note||'[Note explicit items that require review here]')+'\n'+MID_TAGS;
+    }
+    $('midReport').textContent=text;
+    $('midNoteField').hidden=(r==='PASS');
+    $('midPassNote').hidden=(r!=='PASS');
+    $('midNoteLabel').textContent=(r==='FAIL')?'Regressions or FAIL reason':'Items that require review';
+    var pill=$('midPill');
+    pill.textContent=r;
+    pill.className='pill '+(r==='PASS'?'good':r==='FAIL'?'bad':'warn');
+  }
+  function showTab(mid){
+    $('panelSummary').hidden=mid;
+    $('panelMid').hidden=!mid;
+    $('tabSummary').setAttribute('aria-selected',mid?'false':'true');
+    $('tabMid').setAttribute('aria-selected',mid?'true':'false');
+  }
+  function wireCopy(btnId,preId,msgId){
+    $(btnId).addEventListener('click',function(){
+      var text=$(preId).textContent, msg=$(msgId);
+      function fallback(){
+        var r=document.createRange();r.selectNodeContents($(preId));
+        var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+        msg.textContent='Text selected. Copy it with Ctrl+C, Cmd+C, or the copy menu.';
+      }
+      try{
+        navigator.clipboard.writeText(text).then(function(){msg.textContent='Copied.';},fallback);
+      }catch(err){fallback();}
+    });
   }
 
   function renderLists(){
@@ -535,6 +608,9 @@ details.manage summary{cursor:pointer;font-weight:500}
     }catch(err){fallback();}
   });
 
+  $('tabSummary').addEventListener('click',function(){showTab(false);});
+  $('tabMid').addEventListener('click',function(){showTab(true);});
+  wireCopy('midCopy','midReport','midMsg');
   initParse();
   setDefaults();
   renderLists();
