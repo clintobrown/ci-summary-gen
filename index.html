@@ -205,6 +205,7 @@ details.manage summary{cursor:pointer;font-weight:500}
       <pre id="midReport" tabindex="0" style="min-height:140px"></pre>
       <div class="out-foot">
         <button type="button" class="primary" id="midCopy">Copy message</button>
+        <button type="button" id="midCopySlack">Copy for Slack (trial)</button>
         <span id="midMsg" role="status" class="note"></span>
       </div>
     </aside>
@@ -529,6 +530,29 @@ details.manage summary{cursor:pointer;font-weight:500}
   }
 
   var MID_TAGS='@release-manager @ci-vre-oncall @dev-test-ops @ra-dev';
+  var MID_GROUPS={'@ci-vre-oncall':'S08PASBRVD0','@dev-test-ops':'S09CN9L1QSZ','@ra-dev':'S03LJKA77TL'};
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function midHtml(text){
+    var h=esc(text).replace(/\n/g,'<br>');
+    Object.keys(MID_GROUPS).forEach(function(tag){
+      var id=MID_GROUPS[tag];
+      h=h.split(tag).join('<a href="https://aurora-innovation.enterprise.slack.com/admin/user_groups" data-stringify-type="mention" data-stringify-id="'+id+'" data-stringify-label="'+tag+'" data-user-group-id="'+id+'" class="c-link c-member_slug c-member_slug--link c-mrkdwn__subteam--link">'+tag+'</a>');
+    });
+    return h;
+  }
+  function initSlackCopy(){
+    $('midCopySlack').addEventListener('click',function(){
+      var text=$('midReport').textContent, msg=$('midMsg');
+      function fail(){msg.textContent='This view does not allow formatted copying. Use Copy message instead.';}
+      try{
+        var item=new ClipboardItem({
+          'text/plain':new Blob([text],{type:'text/plain'}),
+          'text/html':new Blob([midHtml(text)],{type:'text/html'})
+        });
+        navigator.clipboard.write([item]).then(function(){msg.textContent='Copied with Slack formatting. Paste it and see if the groups highlight.';},fail);
+      }catch(err){fail();}
+    });
+  }
   function midUpdate(){
     var r=$('midRec').value, note=$('midNote').value.trim(), text;
     if(r==='PASS'){
@@ -642,6 +666,7 @@ details.manage summary{cursor:pointer;font-weight:500}
   $('tabSummary').addEventListener('click',function(){showTab(false);});
   $('tabMid').addEventListener('click',function(){showTab(true);});
   wireCopy('midCopy','midReport','midMsg');
+  initSlackCopy();
   initParse();
   initNotes();
   setDefaults();
