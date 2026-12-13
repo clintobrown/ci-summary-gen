@@ -119,6 +119,7 @@ details.manage summary{cursor:pointer;font-weight:500}
         <p class="note">Paste the run's Scout annotations, add anything they don't cover, and Claude writes the Summary from both. It never marks anything as under review; that stays your call.</p>
         <div class="field"><label for="scout">Scout annotations</label><textarea id="scout" rows="6" placeholder="Paste Scout annotations here"></textarea></div>
         <div class="field"><label for="otherNotes">Other notes, not in the annotations</label><textarea id="otherNotes" rows="3" placeholder="Type any extra notes here"></textarea></div>
+        <div class="field"><label for="behPick">Behavior. Picking one adds it to the notes above.</label><select id="behPick" data-list="investigate"></select></div>
         <div class="adder" style="align-items:center;margin-top:0">
           <button type="button" class="primary" id="parse">Write summary</button>
           <button type="button" id="undoSum" hidden>Undo</button>
@@ -224,14 +225,20 @@ details.manage summary{cursor:pointer;font-weight:500}
       'Failed to yield to merging vehicle',
       'Unexpected steering input',
       'Did not respond to stopped vehicle on shoulder',
-      'Disengaged for close call with adjacent vehicle'
+      'Disengaged for close call with adjacent vehicle',
+      'unnecessary brake for unknown',
+      'Steering Chatter',
+      'Hard Juke to Left/Right',
+      'AV way to slow to proceed when it had right away',
+      'AV staying in overtake lane for unkown',
+      'AV won\'t overtake vehicle going more 5mph slower'
     ],
     slot:(function(){var a=[];for(var i=0;i<=50;i++)a.push(String(i));return a;})(),
     offloader:['tx-palmer-bf-01','tx-palmer-bf-02','tx-palmer-bf-03','tx-palmer-bf-04','tx-hou-bf-02','tx-dfw-bf-01','az-phx-bf-01','ca-mtv-bf-01'],
     loc:['dal','hou'],
     bf:['1','2','3','4','5','6','7','8','9']
   };
-  var EDITABLE={ciType:'CI types',investigate:'Investigation behaviors',offloader:'Offloaders'};
+  var EDITABLE={ciType:'CI types',investigate:'Behaviors',offloader:'Offloaders'};
   var PLACEHOLDER={ciType:'Select CI type',rec:'Select',perf:'Select',rating:'Rating',truck:'Select truck',trailer:'Select trailer',highlight:'Select behavior',investigate:'Select behavior',slot:'Slot',offloader:'Select offloader'};
   var MANUAL={slot:true,bf:true};
   var ADD='__add__';
@@ -288,6 +295,12 @@ details.manage summary{cursor:pointer;font-weight:500}
     return val;
   }
 
+  function pickBeh(sel){
+    if(!sel.value||sel.value===ADD) return;
+    var nb=$('otherNotes');
+    nb.value=(nb.value.trim()?nb.value.replace(/\s+$/,'')+'\n':'')+sel.value;
+    fillSelect(sel,'');
+  }
   function openAdder(sel){
     closeAdder(sel);
     var key=sel.dataset.list;
@@ -301,6 +314,7 @@ details.manage summary{cursor:pointer;font-weight:500}
       box.remove();
       refreshSelects();
       fillSelect(sel,v);
+      if(sel.id==='behPick') pickBeh(sel);
       renderLists();
       update();
     }
@@ -576,7 +590,7 @@ details.manage summary{cursor:pointer;font-weight:500}
     }
     if(t.matches&&t.matches('select[data-list]')){
       if(t.value===ADD){openAdder(t);}
-      else{closeAdder(t);t.dataset.prev=t.value;}
+      else{closeAdder(t);t.dataset.prev=t.value;if(t.id==='behPick') pickBeh(t);}
     }
     update();
   });
