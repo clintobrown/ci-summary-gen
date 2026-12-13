@@ -229,8 +229,8 @@ details.manage summary{cursor:pointer;font-weight:500}
       'unnecessary brake for unknown',
       'Steering Chatter',
       'Hard Juke to Left/Right',
-      'AV way to slow to proceed when it had right away',
-      'AV staying in overtake lane for unkown',
+      'AV way too slow to proceed when it had right of way',
+      'AV staying in overtake lane for unknown',
       'AV won\'t overtake vehicle going more 5mph slower'
     ],
     slot:(function(){var a=[];for(var i=0;i<=50;i++)a.push(String(i));return a;})(),
@@ -244,13 +244,14 @@ details.manage summary{cursor:pointer;font-weight:500}
   var ADD='__add__';
   var uid=0;
 
+  var FIX={'AV way to slow to proceed when it had right away':'AV way too slow to proceed when it had right of way','AV staying in overtake lane for unkown':'AV staying in overtake lane for unknown'};
   function clone(o){return JSON.parse(JSON.stringify(o));}
   function loadLists(){
     var base=clone(STARTER);
     try{
       var raw=JSON.parse(localStorage.getItem(KEY));
       if(raw&&typeof raw==='object'){
-        Object.keys(EDITABLE).forEach(function(k){ if(Array.isArray(raw[k])) base[k]=raw[k].map(String); });
+        Object.keys(EDITABLE).forEach(function(k){ if(Array.isArray(raw[k])) base[k]=raw[k].map(function(x){x=String(x);return Object.prototype.hasOwnProperty.call(FIX,x)?FIX[x]:x;}).filter(function(x,i,a){return a.indexOf(x)===i;}); });
       }
     }catch(e){}
     return base;
